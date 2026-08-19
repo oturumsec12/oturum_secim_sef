@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Oturum Seçimi</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="page-shell">
+    <section class="app-card">
+      <header class="app-header">
+        <h1>Oturum Seçimi</h1>
+      </header>
+
+      <div class="content-grid">
+        <section class="code-panel">
+          <label for="codeInput">Kullanıcı Kodu</label>
+
+          <div class="code-row">
+            <input id="codeInput" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Kullanıcı kodunuzu giriniz" />
+            <button id="showSlotsButton" class="primary-button" type="button">Oturum listesini göster</button>
+          </div>
+
+          <div id="codeError" class="message error-message" aria-live="polite"></div>
+        </section>
+
+        <section id="selectionPanel" class="selection-panel hidden">
+          <div id="infoMessage" class="info-message" aria-live="polite"></div>
+
+          <div class="slot-layout">
+            <div class="slot-box">
+              <div id="slots" class="slot-list"></div>
+            </div>
+
+            <div class="save-column">
+              <button id="saveButton" class="save-button" type="button">Seçili oturumu kaydet</button>
+              <div id="saveMessage" class="message save-message" aria-live="polite"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js?v=1"></script>
+</body>
+</html>

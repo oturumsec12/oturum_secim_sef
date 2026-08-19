@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Oturum Yönetim Paneli</title>
+  <link rel="stylesheet" href="./admin.css" />
+</head>
+<body>
+  <main class="admin-shell">
+    <section id="loginCard" class="login-card">
+      <h1>Admin Girişi</h1>
+      <div class="login-row">
+        <input id="adminCodeInput" type="password" maxlength="6" autocomplete="off" placeholder="6 karakterli admin kodu" />
+        <button id="loginButton" type="button">Giriş Yap</button>
+      </div>
+      <div id="loginMessage" class="message error-message" aria-live="polite"></div>
+    </section>
+
+    <section id="dashboard" class="dashboard hidden">
+      <header class="dashboard-header">
+        <div>
+          <h1>Oturum Yönetim Paneli</h1>
+          <p>Slot ve kullanıcı seçim yönetimi</p>
+        </div>
+        <div class="header-actions">
+          <button id="refreshButton" class="secondary-button" type="button">Yenile</button>
+          <button id="exportButton" class="export-button" type="button">Excel'e Aktar</button>
+          <button id="logoutButton" class="secondary-button" type="button">Çıkış</button>
+        </div>
+      </header>
+
+      <div id="globalMessage" class="message global-message" aria-live="polite"></div>
+
+      <section class="summary-grid">
+        <article class="summary-card"><span>Toplam Katılımcı</span><strong id="totalParticipants">0</strong></article>
+        <article class="summary-card"><span>Seçim Yapan</span><strong id="selectedParticipants">0</strong></article>
+        <article class="summary-card"><span>Seçim Yapmayan</span><strong id="unselectedParticipants">0</strong></article>
+        <article class="summary-card"><span>Toplam Slot</span><strong id="totalSlots">0</strong></article>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><h2>Yeni Slot Ekle</h2></div>
+        <div class="new-slot-row">
+          <label>Tarih<input id="newSlotDate" type="date" /></label>
+          <label>Saat<input id="newSlotTime" type="time" step="60" /></label>
+          <button id="addSlotButton" class="primary-button" type="button">Yeni Slot Ekle</button>
+        </div>
+        <div id="addSlotMessage" class="message" aria-live="polite"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <h2>Oturum Yönetimi</h2>
+          <span id="slotCountText"></span>
+        </div>
+        <div id="slotGrid" class="slot-grid"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading"><h2>Kullanıcı Seçim Yönetimi</h2></div>
+        <p class="helper-text">Kullanıcı kodlarını alt alta, virgülle veya boşlukla ayırarak girebilirsiniz.</p>
+        <textarea id="participantCodesInput" rows="6" placeholder="Örnek:
+ADN78
+GMS99"></textarea>
+        <div class="participant-actions">
+          <button id="findSelectionsButton" class="secondary-button" type="button">Seçimleri Gör</button>
+          <button id="deleteSelectionsButton" class="danger-button" type="button">Seçimleri Sil</button>
+        </div>
+        <div id="participantActionMessage" class="message" aria-live="polite"></div>
+        <div id="participantResults" class="participant-results"></div>
+      </section>
+    </section>
+  </main>
+
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h2 id="modalTitle">Katılımcılar</h2>
+        <button id="closeModalButton" class="modal-close" type="button" aria-label="Kapat">×</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script type="module" src="./admin.js?v=1"></script>
+</body>
+</html>
