@@ -51,6 +51,14 @@ const addParticipantButton =
 const addParticipantMessage =
   document.querySelector("#addParticipantMessage");
 
+  const deleteParticipantCode =
+  document.querySelector("#deleteParticipantCode");
+
+const deleteParticipantButton =
+  document.querySelector("#deleteParticipantButton");
+
+const deleteParticipantMessage =
+  document.querySelector("#deleteParticipantMessage");
 
 let adminCode = "";
 
@@ -465,6 +473,208 @@ async function addParticipant() {
 }
 
 
+async function deleteParticipant() {
+
+  setMessage(deleteParticipantMessage);
+
+  const accessCode =
+    String(deleteParticipantCode.value || "")
+      .trim()
+      .toUpperCase();
+
+
+  if (!/^[A-Z0-9]{5}$/.test(accessCode)) {
+
+    setMessage(
+      deleteParticipantMessage,
+      "Kullanıcı kodu 5 karakterli harf/rakam kombinasyonu olmalıdır.",
+      "error"
+    );
+
+    return;
+  }
+
+
+  deleteParticipantButton.disabled = true;
+
+
+  try {
+
+    /*
+      Önce kullanıcıyı ve mevcut seçimini buluyoruz.
+      Böylece silmeden önce admin'e neyin silineceğini gösterebiliriz.
+    */
+
+    const {
+      data: lookupData,
+      error: lookupError
+    } = await supabase.rpc(
+      "admin_get_participant_selections",
+      {
+        p_admin_code: adminCode,
+        p_access_codes: [accessCode]
+      }
+    );
+
+
+    if (lookupError) {
+
+      console.error(lookupError);
+
+      setMessage(
+        deleteParticipantMessage,
+        "Katılımcı bilgileri alınırken hata oluştu.",
+        "error"
+      );
+
+      return;
+    }
+
+
+    if (!lookupData?.ok) {
+
+      setMessage(
+        deleteParticipantMessage,
+        lookupData?.message ||
+          "Katılımcı bilgileri alınamadı.",
+        "error"
+      );
+
+      return;
+    }
+
+
+    const participants =
+      Array.isArray(lookupData.participants)
+        ? lookupData.participants
+        : [];
+
+
+    const participant =
+      participants.find(
+        (item) =>
+          String(item.access_code).toUpperCase() ===
+          accessCode
+      );
+
+
+    if (!participant) {
+
+      setMessage(
+        deleteParticipantMessage,
+        `${accessCode} kullanıcı kodu sistemde bulunamadı.`,
+        "error"
+      );
+
+      return;
+    }
+
+
+    const selectionText =
+      participant.slot_id
+        ? formatSessionDate(participant.starts_at)
+        : "Henüz oturum seçimi yapmadı";
+
+
+    const confirmed = window.confirm(
+
+      `${accessCode} kodlu katılımcı sistemden tamamen silinecek.\n\n` +
+
+      `Departman: ${participant.department_no}\n` +
+
+      `Mevcut seçim: ${selectionText}\n\n` +
+
+      `Varsa mevcut oturum seçimi de silinecektir.\n` +
+
+      `Kullanıcı kodu artık geçerli olmayacaktır.\n\n` +
+
+      `Bu işlem geri alınamaz.\n\n` +
+
+      `Devam etmek istiyor musunuz?`
+    );
+
+
+    if (!confirmed) {
+      return;
+    }
+
+
+    /*
+      Gerçek silme işlemi
+    */
+
+    const {
+      data,
+      error
+    } = await supabase.rpc(
+      "admin_delete_participant",
+      {
+        p_admin_code: adminCode,
+        p_access_code: accessCode
+      }
+    );
+
+
+    if (error) {
+
+      console.error(error);
+
+      setMessage(
+        deleteParticipantMessage,
+        "Katılımcı silinirken hata oluştu.",
+        "error"
+      );
+
+      return;
+    }
+
+
+    if (!data?.ok) {
+
+      setMessage(
+        deleteParticipantMessage,
+        data?.message ||
+          "Katılımcı silinemedi.",
+        "error"
+      );
+
+      return;
+    }
+
+
+    setMessage(
+      deleteParticipantMessage,
+      data.message,
+      "success"
+    );
+
+
+    // Input alanını temizle
+    deleteParticipantCode.value = "";
+
+
+    // Üst özet bilgilerini ve slot doluluklarını yenile
+    await refreshDashboard();
+
+
+  } catch (error) {
+
+    console.error(error);
+
+    setMessage(
+      deleteParticipantMessage,
+      "Katılımcı silinirken hata oluştu.",
+      "error"
+    );
+
+  } finally {
+
+    deleteParticipantButton.disabled = false;
+
+  }
+
+}
+
 async function toggleSlot(slot) {
   const targetEnabled = !slot.is_active;
   const actionText = targetEnabled ? "Etkinleştir" : "Devre dışı bırak";
@@ -756,6 +966,21 @@ newParticipantDepartment.addEventListener(
 addParticipantButton.addEventListener(
   "click",
   addParticipant
+);
+
+deleteParticipantButton.addEventListener(
+  "click",
+  deleteParticipant
+);
+deleteParticipantCode.addEventListener(
+  "keydown",
+  (event) => {
+
+    if (event.key === "Enter") {
+      deleteParticipant();
+    }
+
+  }
 );
 findSelectionsButton.addEventListener("click", findParticipantSelections);
 deleteSelectionsButton.addEventListener("click", deleteParticipantSelections);
