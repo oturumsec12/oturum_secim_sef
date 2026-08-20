@@ -49,6 +49,53 @@
         <div id="addSlotMessage" class="message" aria-live="polite"></div>
       </section>
 
+        <section class="panel">
+          <div class="panel-heading">
+            <h2>Yeni Katılımcı Ekle</h2>
+          </div>
+
+          <div class="new-participant-row">
+
+            <label>
+              Kullanıcı Kodu
+              <input
+                id="newParticipantCode"
+                type="text"
+                maxlength="5"
+                autocomplete="off"
+                placeholder="Örn: ADN78"
+              />
+            </label>
+
+            <label>
+              Departman No
+              <input
+                id="newParticipantDepartment"
+                type="number"
+                min="1"
+                step="1"
+                placeholder="Örn: 51"
+              />
+            </label>
+
+            <button
+              id="addParticipantButton"
+              class="primary-button"
+              type="button"
+            >
+              Katılımcı Ekle
+            </button>
+
+          </div>
+
+          <div
+            id="addParticipantMessage"
+            class="message"
+            aria-live="polite"
+          ></div>
+        </section>
+
+
       <section class="panel">
         <div class="panel-heading">
           <h2>Oturum Yönetimi</h2>

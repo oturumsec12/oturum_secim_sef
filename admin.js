@@ -39,6 +39,19 @@ const modalTitle = document.querySelector("#modalTitle");
 const modalBody = document.querySelector("#modalBody");
 const closeModalButton = document.querySelector("#closeModalButton");
 
+const newParticipantCode =
+  document.querySelector("#newParticipantCode");
+
+const newParticipantDepartment =
+  document.querySelector("#newParticipantDepartment");
+
+const addParticipantButton =
+  document.querySelector("#addParticipantButton");
+
+const addParticipantMessage =
+  document.querySelector("#addParticipantMessage");
+
+
 let adminCode = "";
 
 function configLooksValid() {
@@ -331,6 +344,127 @@ async function addSlot() {
   }
 }
 
+
+async function addParticipant() {
+
+  setMessage(addParticipantMessage);
+
+  const accessCode =
+    String(newParticipantCode.value || "")
+      .trim()
+      .toUpperCase();
+
+  const departmentNo =
+    Number(newParticipantDepartment.value);
+
+
+  if (!/^[A-Z0-9]{5}$/.test(accessCode)) {
+
+    setMessage(
+      addParticipantMessage,
+      "Kullanıcı kodu 5 karakterli harf/rakam kombinasyonu olmalıdır.",
+      "error"
+    );
+
+    return;
+  }
+
+
+  if (
+    !Number.isInteger(departmentNo) ||
+    departmentNo <= 0
+  ) {
+
+    setMessage(
+      addParticipantMessage,
+      "Geçerli bir departman numarası giriniz.",
+      "error"
+    );
+
+    return;
+  }
+
+
+  addParticipantButton.disabled = true;
+  addParticipantButton.textContent = "Ekleniyor...";
+
+
+  try {
+
+    const { data, error } = await supabase.rpc(
+      "admin_add_participant",
+      {
+        p_admin_code: adminCode,
+        p_access_code: accessCode,
+        p_department_no: departmentNo
+      }
+    );
+
+
+    if (error) {
+
+      console.error(error);
+
+      setMessage(
+        addParticipantMessage,
+        "Katılımcı eklenirken hata oluştu.",
+        "error"
+      );
+
+      return;
+    }
+
+
+    if (!data?.ok) {
+
+      setMessage(
+        addParticipantMessage,
+        data?.message ||
+          "Katılımcı eklenemedi.",
+        "error"
+      );
+
+      return;
+    }
+
+
+    setMessage(
+      addParticipantMessage,
+      data.message ||
+        "Katılımcı başarıyla eklendi.",
+      "success"
+    );
+
+
+    // Alanları temizle
+    newParticipantCode.value = "";
+    newParticipantDepartment.value = "";
+
+
+    // Üstteki toplam katılımcı sayısını güncelle
+    await refreshDashboard();
+
+
+  } catch (error) {
+
+    console.error(error);
+
+    setMessage(
+      addParticipantMessage,
+      "Katılımcı eklenirken hata oluştu.",
+      "error"
+    );
+
+  } finally {
+
+    addParticipantButton.disabled = false;
+    addParticipantButton.textContent =
+      "Katılımcı Ekle";
+
+  }
+}
+
+
 async function toggleSlot(slot) {
   const targetEnabled = !slot.is_active;
   const actionText = targetEnabled ? "Etkinleştir" : "Devre dışı bırak";
@@ -602,6 +736,27 @@ refreshButton.addEventListener("click", () => refreshDashboard(true));
 exportButton.addEventListener("click", exportToExcel);
 logoutButton.addEventListener("click", logout);
 addSlotButton.addEventListener("click", addSlot);
+newParticipantCode.addEventListener(
+  "keydown",
+  (event) => {
+    if (event.key === "Enter") {
+      addParticipant();
+    }
+  }
+);
+
+newParticipantDepartment.addEventListener(
+  "keydown",
+  (event) => {
+    if (event.key === "Enter") {
+      addParticipant();
+    }
+  }
+);
+addParticipantButton.addEventListener(
+  "click",
+  addParticipant
+);
 findSelectionsButton.addEventListener("click", findParticipantSelections);
 deleteSelectionsButton.addEventListener("click", deleteParticipantSelections);
 closeModalButton.addEventListener("click", closeModal);
