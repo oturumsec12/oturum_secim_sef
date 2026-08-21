@@ -131,6 +131,18 @@
       ></div>
     </section>
 
+
+<section class="admin-card participant-name-import"> 
+  <h2>Katılımcı İsimlerini Yükle</h2> 
+  <p class="admin-help"> access_code ve full_name başlıklarını içeren UTF-8 CSV dosyasını seçin. İsimler Supabase'e gönderilmeden önce Edge Function tarafından şifrelenecektir. </p> 
+  <div class="form-group"> <label for="participantNamesCsv"> CSV Dosyası </label> 
+    <input type="file" id="participantNamesCsv" accept=".csv,text/csv" > </div> 
+    <div id="participantNamesCsvInfo" class="import-info" hidden ></div> 
+    <button type="button" id="uploadParticipantNamesBtn" class="admin-button" disabled > İsimleri Şifreleyerek Yükle </button>
+     <div id="participantNamesImportResult" class="import-result" hidden ></div> </section>
+
+
+
       <section class="panel">
         <div class="panel-heading">
           <h2>Oturum Yönetimi</h2>

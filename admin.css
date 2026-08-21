@@ -294,3 +294,13 @@ textarea:focus, input:focus { border-color: #1359a3; box-shadow: 0 0 0 3px rgba(
 #deleteParticipantCode {
   text-transform: uppercase;
 }
+
+.participant-name-import { margin-top: 24px; } 
+.participant-name-import .admin-help { margin-bottom: 18px; line-height: 1.5; opacity: 0.8; } 
+.participant-name-import .form-group { margin-bottom: 16px; } 
+.participant-name-import label { display: block; margin-bottom: 8px; font-weight: 600; } 
+.participant-name-import input[type="file"] { display: block; width: 100%; max-width: 520px; } 
+.import-info, .import-result { margin-top: 16px; padding: 12px 14px; border: 1px solid rgba(0, 0, 0, 0.15); border-radius: 8px; line-height: 1.5; } 
+.import-info { background: rgba(0, 0, 0, 0.03); } 
+.import-result.is-success { font-weight: 600; } 
+.import-result.is-error { font-weight: 600; } #uploadParticipantNamesBtn { margin-top: 16px; } #uploadParticipantNamesBtn:disabled { opacity: 0.5; cursor: not-allowed; }

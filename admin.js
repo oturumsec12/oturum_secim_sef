@@ -1,4 +1,10 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+import {
+  createClient,
+  FunctionsHttpError,
+  FunctionsRelayError,
+  FunctionsFetchError
+} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
 /*
   YENİ SUPABASE PROJENİZE AİT BİLGİLERİ BURAYA YAZIN.
@@ -61,6 +67,429 @@ const deleteParticipantMessage =
   document.querySelector("#deleteParticipantMessage");
 
 let adminCode = "";
+
+let participantNameImportRows = [];
+
+const participantNamesCsv =
+  document.getElementById("participantNamesCsv");
+
+const participantNamesCsvInfo =
+  document.getElementById("participantNamesCsvInfo");
+
+const uploadParticipantNamesBtn =
+  document.getElementById("uploadParticipantNamesBtn");
+
+const participantNamesImportResult =
+  document.getElementById("participantNamesImportResult");
+
+
+function detectCsvDelimiter(headerLine) {
+  const candidates = [",", ";", "\t"];
+
+  let bestDelimiter = ",";
+  let bestCount = -1;
+
+  for (const delimiter of candidates) {
+    const count = headerLine.split(delimiter).length - 1;
+
+    if (count > bestCount) {
+      bestCount = count;
+      bestDelimiter = delimiter;
+    }
+  }
+
+  return bestDelimiter;
+}
+
+
+function parseCsvLine(line, delimiter) {
+  const values = [];
+
+  let current = "";
+  let insideQuotes = false;
+
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+
+    if (char === '"') {
+      if (
+        insideQuotes &&
+        i + 1 < line.length &&
+        line[i + 1] === '"'
+      ) {
+        current += '"';
+        i++;
+      } else {
+        insideQuotes = !insideQuotes;
+      }
+    } else if (
+      char === delimiter &&
+      !insideQuotes
+    ) {
+      values.push(current);
+      current = "";
+    } else {
+      current += char;
+    }
+  }
+
+  values.push(current);
+
+  return values.map((value) => value.trim());
+}
+
+
+function parseParticipantCsv(text) {
+  // Excel'in ekleyebildiği UTF-8 BOM karakterini temizle.
+  text = text.replace(/^\uFEFF/, "");
+
+  const lines = text
+    .split(/\r?\n/)
+    .filter((line) => line.trim() !== "");
+
+  if (lines.length < 2) {
+    throw new Error(
+      "CSV dosyasında başlık ve en az bir katılımcı bulunmalıdır."
+    );
+  }
+
+  const delimiter = detectCsvDelimiter(lines[0]);
+
+  const headers = parseCsvLine(
+    lines[0],
+    delimiter
+  ).map((header) => header.trim());
+
+  const accessCodeIndex =
+    headers.indexOf("access_code");
+
+  const fullNameIndex =
+    headers.indexOf("full_name");
+
+  if (
+    accessCodeIndex === -1 ||
+    fullNameIndex === -1
+  ) {
+    throw new Error(
+      "CSV dosyasında access_code ve full_name başlıkları bulunmalıdır."
+    );
+  }
+
+  const rows = [];
+  const seenCodes = new Set();
+
+  for (let i = 1; i < lines.length; i++) {
+    const values = parseCsvLine(
+      lines[i],
+      delimiter
+    );
+
+    const accessCode =
+      (values[accessCodeIndex] || "")
+        .trim()
+        .toUpperCase();
+
+    const fullName =
+      (values[fullNameIndex] || "")
+        .trim();
+
+    if (!accessCode && !fullName) {
+      continue;
+    }
+
+    if (!/^[A-Z0-9]{5}$/.test(accessCode)) {
+      throw new Error(
+        `${i + 1}. satırdaki access_code geçersiz: ${accessCode}`
+      );
+    }
+
+    if (!fullName) {
+      throw new Error(
+        `${i + 1}. satırda full_name boş.`
+      );
+    }
+
+    if (seenCodes.has(accessCode)) {
+      throw new Error(
+        `CSV dosyasında aynı access_code birden fazla kez bulunuyor: ${accessCode}`
+      );
+    }
+
+    seenCodes.add(accessCode);
+
+    rows.push({
+      access_code: accessCode,
+      full_name: fullName
+    });
+  }
+
+  if (rows.length === 0) {
+    throw new Error(
+      "CSV dosyasında aktarılacak katılımcı bulunamadı."
+    );
+  }
+
+  if (rows.length > 1000) {
+    throw new Error(
+      "Bir defada en fazla 1000 katılımcı yüklenebilir."
+    );
+  }
+
+  return rows;
+}
+
+
+participantNamesCsv?.addEventListener(
+  "change",
+  async (event) => {
+    participantNameImportRows = [];
+
+    uploadParticipantNamesBtn.disabled = true;
+
+    participantNamesCsvInfo.hidden = true;
+    participantNamesImportResult.hidden = true;
+
+    const file = event.target.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    try {
+      const text = await file.text();
+
+      const rows = parseParticipantCsv(text);
+
+      participantNameImportRows = rows;
+
+      participantNamesCsvInfo.textContent =
+        `${rows.length} katılımcı kaydı bulundu.`;
+
+      participantNamesCsvInfo.hidden = false;
+
+      uploadParticipantNamesBtn.disabled = false;
+    } catch (error) {
+      participantNamesCsvInfo.textContent =
+        error instanceof Error
+          ? error.message
+          : "CSV dosyası okunamadı.";
+
+      participantNamesCsvInfo.hidden = false;
+
+      uploadParticipantNamesBtn.disabled = true;
+    }
+  }
+);
+
+uploadParticipantNamesBtn?.addEventListener(
+  "click",
+  async () => {
+    if (participantNameImportRows.length === 0) {
+      return;
+    }
+
+    
+
+    if (!adminCode) {
+      participantNamesImportResult.textContent =
+        "Aktif admin kodu bulunamadı. Lütfen admin paneline yeniden giriş yapın.";
+
+      participantNamesImportResult.className =
+        "import-result is-error";
+
+      participantNamesImportResult.hidden = false;
+
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `${participantNameImportRows.length} katılımcının isimleri ` +
+      `şifrelenerek yüklenecek. Devam edilsin mi?`
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    uploadParticipantNamesBtn.disabled = true;
+
+    participantNamesImportResult.textContent =
+      "Katılımcı isimleri yükleniyor...";
+
+    participantNamesImportResult.className =
+      "import-result";
+
+    participantNamesImportResult.hidden = false;
+
+    try {
+const {
+  data,
+  error
+} = await supabase.functions.invoke(
+  "participant-profile-import",
+  {
+    body: {
+      admin_code: adminCode,
+      participants: participantNameImportRows
+    }
+  }
+);
+
+let result = data;
+
+
+/*
+  Edge Function 400 / 401 / 404 / 500 gibi bir HTTP hata
+  kodu döndürürse Supabase JS bunu FunctionsHttpError
+  olarak verir.
+
+  Böyle bir durumda function'ın döndürdüğü gerçek JSON
+  cevabını error.context.json() ile okuyoruz.
+*/
+if (error) {
+  console.error(
+    "participant-profile-import error:",
+    error
+  );
+
+  if (error instanceof FunctionsHttpError) {
+    try {
+      result = await error.context.json();
+    } catch (parseError) {
+      console.error(
+        "Edge Function hata cevabı okunamadı:",
+        parseError
+      );
+
+      throw new Error(
+        "Edge Function hata cevabı okunamadı."
+      );
+    }
+  } else if (error instanceof FunctionsRelayError) {
+    throw new Error(
+      "Supabase Edge Function servisine ulaşılamadı."
+    );
+  } else if (error instanceof FunctionsFetchError) {
+    throw new Error(
+      "Edge Function ile bağlantı kurulamadı."
+    );
+  } else {
+    throw new Error(
+      "Edge Function çağrısı başarısız oldu."
+    );
+  }
+}
+
+
+/*
+  Buradan sonra ister normal response gelmiş olsun,
+  ister FunctionsHttpError içinden JSON okumuş olalım,
+  aynı result nesnesini değerlendiriyoruz.
+*/
+if (!result?.ok) {
+  if (
+    result?.error === "PARTICIPANTS_NOT_FOUND"
+  ) {
+    const missing =
+      result.missing_access_codes || [];
+
+    throw new Error(
+      "participants tablosunda bulunamayan kodlar: " +
+      missing.join(", ")
+    );
+  }
+
+  if (
+    result?.error === "DUPLICATE_ACCESS_CODES"
+  ) {
+    const duplicates =
+      result.duplicate_access_codes || [];
+
+    throw new Error(
+      "CSV dosyasında tekrar eden access_code bulundu" +
+      (
+        duplicates.length > 0
+          ? ": " + duplicates.join(", ")
+          : "."
+      )
+    );
+  }
+
+  if (
+    result?.error === "INVALID_ADMIN"
+  ) {
+    throw new Error(
+      "Admin kodu geçersiz."
+    );
+  }
+
+  if (
+    result?.error === "INVALID_ROWS"
+  ) {
+    const invalidRows =
+      result.invalid_rows || [];
+
+    throw new Error(
+      "CSV dosyasında geçersiz satırlar bulundu" +
+      (
+        invalidRows.length > 0
+          ? ": " + invalidRows.join(", ")
+          : "."
+      )
+    );
+  }
+
+  if (
+    result?.error === "EMPTY_IMPORT"
+  ) {
+    throw new Error(
+      "CSV dosyasında aktarılacak kayıt bulunamadı."
+    );
+  }
+
+  if (
+    result?.error === "IMPORT_TOO_LARGE"
+  ) {
+    throw new Error(
+      `Bir defada en fazla ${
+        result.max_records || 1000
+      } katılımcı yüklenebilir.`
+    );
+  }
+
+  throw new Error(
+    `Import başarısız: ${
+      result?.error || "Bilinmeyen hata"
+    }`
+  );
+}
+
+participantNamesImportResult.textContent =
+  `${result.inserted_or_updated} katılımcı adı ` +
+  `başarıyla şifrelenerek kaydedildi.`;
+
+      participantNamesImportResult.className =
+        "import-result is-success";
+
+      participantNameImportRows = [];
+
+      participantNamesCsv.value = "";
+
+      participantNamesCsvInfo.hidden = true;
+    } catch (error) {
+      participantNamesImportResult.textContent =
+        error instanceof Error
+          ? error.message
+          : "Katılımcı isimleri yüklenemedi.";
+
+      participantNamesImportResult.className =
+        "import-result is-error";
+    } finally {
+      uploadParticipantNamesBtn.disabled =
+        participantNameImportRows.length === 0;
+    }
+  }
+);
 
 function configLooksValid() {
   return SUPABASE_URL.startsWith("https://") &&
@@ -742,7 +1171,7 @@ async function clearSlotSelections(slot) {
   const count = Number(slot.participant_count ?? 0);
   const confirmed = window.confirm(
     `${formatSessionDate(slot.starts_at)} oturumundaki ${count} seçim silinecek.\n\n` +
-    `Oturum otomatik olarak Devre Dışı bırakılacak.\n` +
+    `Oturumun Etkin/Devre Dışı durumu değişmeyecek.\n` +
     `Katılımcı kayıtları silinmeyecek ve bu kişiler yeniden oturum seçebilecek.\n\n` +
     `Devam etmek istiyor musunuz?`
   );

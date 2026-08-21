@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Katılımcı Girişi</title>
+
+  <link
+    rel="stylesheet"
+    href="participant.css"
+  >
+</head>
+
+<body>
+
+  <main class="participant-page">
+
+    <section class="participant-card">
+
+      <div id="loginView">
+
+        <h1>Katılımcı Girişi</h1>
+
+        <p>
+          Devam etmek için 5 karakterli
+          katılımcı kodunuzu giriniz.
+        </p>
+
+        <form id="participantLoginForm">
+
+          <label for="participantAccessCode">
+            Katılımcı Kodu
+          </label>
+
+          <input
+            type="text"
+            id="participantAccessCode"
+            maxlength="5"
+            autocomplete="off"
+            autocapitalize="characters"
+            required
+          >
+
+          <button type="submit">
+            Devam Et
+          </button>
+
+        </form>
+
+        <div
+          id="loginError"
+          class="message error"
+          hidden
+        ></div>
+
+      </div>
+
+
+      <div
+        id="welcomeView"
+        hidden
+      >
+
+        <h1 id="welcomeMessage"></h1>
+
+        <p>
+          Sunum dosyasını görüntülemek için
+          aşağıdaki bağlantıyı kullanabilirsiniz.
+        </p>
+
+        <a
+          id="presentationLink"
+          class="presentation-button"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Sunumu Görüntüle
+        </a>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <script src="participant.js"></script>
+
+</body>
+</html>

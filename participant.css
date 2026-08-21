@@ -1,0 +1,71 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+  background: #f5f5f5;
+}
+
+.participant-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.participant-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 32px;
+  background: white;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 14px;
+}
+
+.participant-card h1 {
+  margin-top: 0;
+}
+
+.participant-card label {
+  display: block;
+  margin-top: 24px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.participant-card input {
+  width: 100%;
+  padding: 14px;
+  font-size: 20px;
+  text-transform: uppercase;
+  letter-spacing: 3px;
+}
+
+.participant-card button,
+.presentation-button {
+  display: block;
+  width: 100%;
+  margin-top: 18px;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 16px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.presentation-button {
+  text-decoration: none;
+}
+
+.message {
+  margin-top: 16px;
+}
+
+.error {
+  font-weight: 600;
+}
